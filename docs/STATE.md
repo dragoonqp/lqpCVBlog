@@ -15,14 +15,17 @@ alwaysApply: true
 ## Em andamento / próximo passo
 > O que está aberto agora e a **próxima ação concreta** (não "continuar a feature" — diga o passo).
 - Feature ativa: nenhuma.
-- Concluído: `specs/quick/001-add-self-introduction-video/` — vídeo disponível em
-  `/selfIntroduction.mp4`.
-- Próximo passo: executar o deploy do projeto para publicar o novo arquivo estático.
+- Concluído: `specs/0002-preserve-pdf-paste-linebreaks/` — textareas do gerenciador preservam
+  whitespace e separam itens numerados fundidos pelo PDF.
+- Próximo passo: executar o deploy do projeto para publicar o vídeo atualizado e a correção de
+  colagem.
 
 ## Decisões recentes
 > Resumo cronológico. Se for difícil de reverter, vire um ADR e linke aqui.
 - 2026-12-03: vídeo de apresentação publicado como arquivo estático em `public/`, mantendo a
   rota pública exata `/selfIntroduction.mp4`.
+- 2026-12-03: colagem de PDF normaliza quebras estruturais e números de lista sem reconstruir
+  quebras visuais ausentes do texto original.
 
 ## Bloqueios
 - [ ] Nenhum bloqueio conhecido.

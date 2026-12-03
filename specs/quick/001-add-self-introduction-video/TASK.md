@@ -20,7 +20,7 @@ alwaysApply: false
 - **AC-1:** dado o deployment Next.js, ao solicitar `/selfIntroduction.mp4`, o arquivo
   `public/selfIntroduction.mp4` deve existir e ser um MP4 válido.
 - **AC-2:** o arquivo publicado deve representar exatamente o vídeo de origem, identificado pelo
-  SHA-256 `B7699BE1EA86C774E6FF56CD7916F82222C3E75848F162B4B87383EE8F6A72EE`.
+  SHA-256 `210B933A968AB6211DFBE4466664EF98888308824FC97700B682855D9C44826A`.
 
 ## Fora de escopo
 

@@ -2,9 +2,32 @@
 import { useEffect, useState, useRef } from 'react';
 import type { Contacts, ResumeData, Role, Skill } from '@/lib/resume-types';
 import { saveWithRebase, DraftConflict } from '@/lib/save-resume.cjs';
+import { insertPastedText } from '@/lib/paste-format.cjs';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import ContactCodes from '@/components/contact-codes';
 import { skillGroups } from '@/lib/resume-types';
+
+function applyPastedText(
+  event: React.ClipboardEvent<HTMLTextAreaElement>,
+  currentValue: string,
+  onChange: (value: string) => void,
+) {
+  const pasted = event.clipboardData.getData('text/plain');
+  if (!pasted) return;
+
+  event.preventDefault();
+  const target = event.currentTarget;
+  const result = insertPastedText(
+    currentValue,
+    pasted,
+    target.selectionStart,
+    target.selectionEnd,
+  );
+  onChange(result.value);
+  requestAnimationFrame(() => {
+    target.setSelectionRange(result.selectionStart, result.selectionEnd);
+  });
+}
 
 async function request(url: string, method: string, body: unknown) {
   const response = await fetch(url, {
@@ -505,6 +528,11 @@ export default function Admin({
                           onChange={(e) =>
                             updateRole(row.id, { summary: e.target.value })
                           }
+                          onPaste={(event) =>
+                            applyPastedText(event, row.summary, (summary) =>
+                              updateRole(row.id, { summary }),
+                            )
+                          }
                         />
                       </label>
                       <label className="wide">
@@ -525,6 +553,14 @@ export default function Admin({
                           value={row.summaryZh ?? ''}
                           onChange={(e) =>
                             updateRole(row.id, { summaryZh: e.target.value })
+                          }
+                          onPaste={(event) =>
+                            applyPastedText(
+                              event,
+                              row.summaryZh ?? '',
+                              (summaryZh) =>
+                                updateRole(row.id, { summaryZh }),
+                            )
                           }
                         />
                       </label>
@@ -704,7 +740,8 @@ export default function Admin({
                         const key = noteLocale === 'zh' ? (field + 'Zh') as 'typeZh' | 'titleZh' | 'blurbZh' : field;
                         const label = { type: '分类', title: '标题', blurb: '内容' }[field];
                         const props = { value: note[key] ?? '', maxLength: field === 'blurb' ? 10000 : field === 'type' ? 100 : 200, onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setData({ ...data, notes: data.notes.map(row => row.id === note.id ? { ...row, [key]: event.target.value } : row) }) };
-                        return <label key={key}>{noteLocale === 'zh' ? '中文' : '英文'}{label}{field === 'blurb' ? <textarea rows={6} {...props} /> : <input {...props} />}</label>;
+                        const update = (next: string) => setData({ ...data, notes: data.notes.map(row => row.id === note.id ? { ...row, [key]: next } : row) });
+                        return <label key={key}>{noteLocale === 'zh' ? '中文' : '英文'}{label}{field === 'blurb' ? <textarea rows={6} {...props} onPaste={(event) => applyPastedText(event, note[key] ?? '', update)} /> : <input {...props} />}</label>;
                       })}
                     </div>
                   </article>

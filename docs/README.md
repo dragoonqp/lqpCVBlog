@@ -45,6 +45,8 @@ alwaysApply: false
 - [`specs/0001-exemplo-cota-de-uso/`](../specs/0001-exemplo-cota-de-uso/spec.md) — exemplo preenchido
 - [`specs/quick/001-add-self-introduction-video/`](../specs/quick/001-add-self-introduction-video/SUMMARY.md)
   — publicação do vídeo em `/selfIntroduction.mp4`
+- [`specs/0002-preserve-pdf-paste-linebreaks/`](../specs/0002-preserve-pdf-paste-linebreaks/spec.md)
+  — preservação de quebras estruturais ao colar texto de PDF
 
 ## 📖 Linguagem & convenções
 - **Glossário** (linguagem ubíqua) → [glossary.md](glossary.md)

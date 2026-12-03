@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const assetPath = path.join(__dirname, '..', 'public', 'selfIntroduction.mp4');
 const expectedSha256 =
-  'b7699be1ea86c774e6ff56cd7916f82222c3e75848f162b4b87383ee8f6a72ee';
+  '210b933a968ab6211dfbe4466664ef98888308824fc97700b682855d9c44826a';
 
 test('AC-1: /selfIntroduction.mp4 maps to a valid MP4 public asset', () => {
   const stats = statSync(assetPath);
