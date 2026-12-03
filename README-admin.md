@@ -1,3 +1,9 @@
+---
+name: README-admin
+description: Operação local, gerenciamento de currículo, administração e backup.
+alwaysApply: false
+---
+
 # 简历数据管理
 
 Vercel 使用 Turso 云端 SQLite，配置和迁移步骤见 [Vercel 部署指南](README-vercel.md)。未配置云连接的本地环境继续使用项目内 SQLite。

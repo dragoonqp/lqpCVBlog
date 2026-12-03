@@ -1,3 +1,9 @@
+---
+name: README-vercel
+description: Deploy na Vercel com Turso e migração segura de dados.
+alwaysApply: false
+---
+
 # Vercel 部署
 
 Vercel Functions 没有共享的持久可写本地磁盘。`/var/task/data` 不能用于 SQLite，`/tmp` 也不是持久数据库。项目现在根据环境选择：
