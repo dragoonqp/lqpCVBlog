@@ -29,10 +29,18 @@ alwaysApply: false
 | 19 | 两份 PDF 逐段核对、发布回归及文档 | AC-1, AC-5, AC-16, AC-17, AC-18, AC-19 | 18 | build、tsc、lint、HTTP、SDD | blocked (基线 lint) |
 | 20 | CR-0003-08 A 按任职和独立项目提取、去重及显示技术标签 | AC-2, AC-3, AC-7, AC-8, AC-11, AC-12, AC-15, AC-18, AC-19, AC-20 | 18 | tests/tech-tags.test.mjs，npm test | done |
 | 21 | 两份 PDF、模拟分类、编辑与发布核对，更新操作说明 | AC-16, AC-18, AC-19, AC-20 | 20 | build、tsc、lint、HTTP、SDD | blocked (基线 lint) |
+| 22 | CR-0003-09 A，中文个人开发栏目、标题时间、说明、职责、标签和成果边界 | AC-7, AC-10, AC-11, AC-12, AC-15, AC-18, AC-19, AC-20, AC-21 | 20 | tests/personal-projects.test.mjs，npm test | done |
+| 23 | 中文及两份英文原件、模拟分类、保存和公开页回归 | AC-5, AC-16, AC-21 | 22 | build、tsc、lint、HTTP、SDD | blocked (基线 lint) |
 
 ## Plano de teste
 
 使用合成简历和临时数据库。覆盖历史数据替换、编号项目、缺一栏或部分损坏、日期、冲突、异常、撤销和重新读取。覆盖率用 node --experimental-test-coverage 记录，仓库未设置最低阈值。
+
+## 2026-12-23 CR-0003-09 A 验收
+
+- AC-21，任务 22：基线 d93bda5 在中文 PDF 识别出 4 段工作、0 项个人项目，AI 预处理同样无项目片段。lib/resume-import.mjs 共用分段识别个人开发栏目、带括号的日期和后续说明，分离技术栈和亮点。tests/personal-projects.test.mjs 先复现再验证本地与模拟分类、标题别名、空栏目与无名项目拒绝、重导幂等及语言隔离。操作说明见 README-admin.md。
+- 任务 23：Chrome 通过项目的 PDF 读取器实测中文原件，4 个独立项目和 4 段任职。剔除字段标记、日期括号及版面空白后，逐项比对个人项目内容与原文一致，122 个片段模拟分类与本地相同。临时 SQLite 验证保存前不写入、撤销、保存、公开页、375px、英文及技能和工作语言不变，再次导入无差异。两份英文原件、合成 DOC/DOCX/PDF、模拟 DeepSeek、双语配对和错误回退通过。未向外部模型发送文件或片段，未部署或修改实际简历。
+- npm test 62/62，导入、分类和技术标签模块行覆盖 97.53%，分支 95.63%，函数 100%。tsc、生产构建、HTTP 集成、解析器及新增测试 lint 通过。全仓 lint 仍为上次的 162 项，按文件、规则及消息对照历史基线无新增。依赖、数据库及 API 不变。
 
 ## 2026-12-23 CR-0003-08 A 验收
 
