@@ -15,6 +15,9 @@ async function migrateLocal(source, target) {
     data = validateResume({
       revision: source.prepare('SELECT revision FROM metadata WHERE id=1').get()
         .revision,
+      projects: source.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='resume_projects'").get()
+        ? JSON.parse(source.prepare('SELECT payload FROM resume_projects WHERE id=1').get()?.payload ?? '[]')
+        : [],
       notes: source.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='engineering_notes'").get()
         ? JSON.parse(source.prepare('SELECT payload FROM engineering_notes WHERE id=1').get()?.payload ?? JSON.stringify(require('../server/notes-seed.json')))
         : require('../server/notes-seed.json'),
@@ -48,6 +51,7 @@ async function migrateLocal(source, target) {
           'contact_attempts',
           'metadata',
           'engineering_notes',
+          'resume_projects',
           'work_experiences',
           'technical_skills',
           'contact_info',
@@ -73,6 +77,7 @@ async function migrateLocal(source, target) {
     ]);
   });
   return {
+    projects: data.projects.length,
     roles: data.roles.length,
     skills: data.skills.length,
     admins: admins.length,

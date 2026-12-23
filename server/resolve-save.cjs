@@ -11,7 +11,7 @@ function canonical(value) {
   return value;
 }
 function sameContent(a, b) {
-  return ['roles', 'skills', 'contacts', 'notes'].every(
+  return ['roles', 'projects', 'skills', 'contacts', 'notes'].every(
     (key) =>
       JSON.stringify(canonical(a[key])) === JSON.stringify(canonical(b[key])),
   );
@@ -23,9 +23,12 @@ function resolveSave(data, baseline, current, InputError) {
       if (baseline) baseline = { ...baseline, contacts: { ...baseline.contacts, [key]: current.contacts[key] } };
     }
   }
-  // Older open admin pages must not erase newly managed notes.
-  if (data.notes === undefined) data = { ...data, notes: current.notes };
-  if (baseline && baseline.notes === undefined) baseline = { ...baseline, notes: current.notes };
+  // A missing list comes from an older editor. Only an explicit [] clears it.
+  for (const key of ['projects', 'notes']) {
+    if (data[key] === undefined) data = { ...data, [key]: current[key] };
+    if (baseline && baseline[key] === undefined)
+      baseline = { ...baseline, [key]: current[key] };
+  }
   if (sameContent(data, current)) return current;
   if (data.revision === current.revision) return data;
   if (baseline && baseline.revision === data.revision) {

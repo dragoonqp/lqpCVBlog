@@ -41,7 +41,19 @@ export type EngineeringNote = {
   id: string; type: string; title: string; blurb: string;
   typeZh?: string; titleZh?: string; blurbZh?: string;
 };
+export type ResumeProject = {
+  id: string;
+  name: string;
+  dates: string;
+  company: string;
+  role: string;
+  summary: string;
+  responsibilities: string;
+  technologies: string;
+  achievements: string;
+};
 export type ResumeData = {
+  projects: ResumeProject[];
   notes: EngineeringNote[];
   revision: number;
   roles: Role[];

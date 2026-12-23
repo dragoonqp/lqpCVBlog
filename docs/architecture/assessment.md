@@ -48,3 +48,7 @@ executável de contrato de arquivo sem iniciar infraestrutura.
    incrementais e pode ser complementado com os demais artefatos da esteira.
 2. A definição de cobertura e observabilidade continua pendente, mas não bloqueia a publicação de
    um recurso estático isolado.
+
+## 2026-12-22 · 0003
+
+管理端已有草稿、版本冲突检测和保存接口。导入属于编辑器本地输入，CR-0003-01 A 引入独立的项目列表与存储表，技能和语言保持手动维护。主要风险是复杂排版识别错误与隐私泄露，通过本地解析、双栏完整性检查、替换前后对照和手动保存缓解。

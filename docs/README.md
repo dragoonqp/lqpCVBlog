@@ -4,23 +4,23 @@ description: Mapa do projeto — índice navegável com link para cada artefato 
 alwaysApply: false
 ---
 
-# <Projeto> — Mapa do projeto
+# lqpCVBlog — Mapa do projeto
 
 > **Porta de entrada da documentação.** Um índice de "onde está cada coisa" — não duplique
 > conteúdo aqui, só **aponte** para o doc certo. Gerado/atualizado no `/kickoff` (Fase 5).
 > Itens em `código` ainda não existem no boilerplate fresco: o `/kickoff` os gera e os
 > transforma em link. Mantenha enxuto: seções têm nomes estáveis; só a lista de specs cresce.
 
-**One-liner do produto:** <o que é, em uma frase> · **Status:** <discovery / MVP / em produção>
+**One-liner do produto:** Currículo bilíngue com administração autenticada · **Status:** brownfield
 
 ## 🧭 Onde estamos agora
 - **Memória de trabalho** (onde paramos, próximo passo, bloqueios) → [STATE.md](STATE.md)
 - **Aprendizados & gotchas** (staging volátil que se auto-poda) → [lessons.md](lessons.md)
-- **Roadmap** (Now / Next / Later) → `product/roadmap.md`
+- **Roadmap** (Now / Next / Later) → [product/roadmap.md](product/roadmap.md)
 
 ## 🎯 Produto — por quê e para quem
 > Gerados no `/kickoff` greenfield. Em projeto que já roda, comece pelo assessment (em Arquitetura).
-- **Visão & escopo** → `product/vision.md`
+- **Visão & escopo** → [product/vision.md](product/vision.md)
 - **Stakeholders** → `product/stakeholders.md`
 - **Jornadas** → `product/journeys.md`
 - **Funcionalidades** (classificadas + sequenciadas) → `product/features.md`
@@ -45,6 +45,7 @@ alwaysApply: false
 - [`specs/0001-exemplo-cota-de-uso/`](../specs/0001-exemplo-cota-de-uso/spec.md) — exemplo preenchido
 - [`specs/quick/001-add-self-introduction-video/`](../specs/quick/001-add-self-introduction-video/SUMMARY.md)
   — publicação do vídeo em `/selfIntroduction.mp4`
+- [0003 · 简历整栏替换](../specs/0003-resume-import/spec.md)
 - [`specs/0002-preserve-pdf-paste-linebreaks/`](../specs/0002-preserve-pdf-paste-linebreaks/spec.md)
   — preservação de quebras estruturais ao colar texto de PDF
 

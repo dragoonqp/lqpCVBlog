@@ -169,12 +169,15 @@ test('Migration preserves edited data and password hashes and refuses nonempty d
       typeof statement === 'string'
         ? source.exec(statement)
         : source.prepare(statement.sql).run(...statement.args);
+    // A source created before independent project records has no project table.
+    source.exec('DROP TABLE resume_projects');
     source.prepare('INSERT INTO metadata VALUES(1, ?)').run(seed.revision);
     const { hashPassword } = require('../server/local-store.cjs');
     source
       .prepare('INSERT INTO admins VALUES(?, ?)')
       .run('original-admin', await hashPassword('migrated-password-123'));
     assert.deepEqual(await migrateLocal(source, target), {
+      projects: 0,
       roles: 4,
       skills: 13,
       admins: 1,
@@ -203,6 +206,7 @@ test('Consistent admin reads bypass a stale replica snapshot', async () => {
         'SELECT payload FROM technical_skills ORDER BY position',
         'SELECT payload FROM contact_info WHERE id=1',
         'SELECT payload FROM engineering_notes WHERE id=1',
+        'SELECT payload FROM resume_projects WHERE id=1',
       ],
       'read',
     );

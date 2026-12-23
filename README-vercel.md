@@ -12,11 +12,13 @@ Vercel Functions 没有共享的持久可写本地磁盘。`/var/task/data` 不�
 - Vercel：Turso 云端 SQLite / libSQL，通过 HTTPS 访问。
 - Vercel 未配置云数据库时：返回明确配置错误，不会创建本地数据库或悄悄保存到临时目录。
 
+已有线上数据库升级时，应用会自动创建独立的 `resume_projects` 表，不需要重新迁移。首次读取为空，保存后才有内容。回退应用版本时保留此表。以下迁移步骤只用于从本地迁至空的云数据库。
+
 ## 推荐：迁移现有内容和管理员
 
 1. 在 Turso 创建一个**空数据库**，取得数据库 URL 和读写令牌。
 2. 在项目的 `.env.local` 中填写 `TURSO_DATABASE_URL` 与 `TURSO_AUTH_TOKEN`。不要使用 `NEXT_PUBLIC_` 前缀，也不要把令牌提交 Git。
-3. 部署前在项目目录执行 `npm run db:migrate:turso`。脚本读取本地 SQLite 的一致快照，迁移经历、技能、联系信息、数据版本及管理员密码哈希。原密码继续有效；会话不迁移。本地文件不变；目标数据库有任何已有记录时停止，不覆盖数据。
+3. 部署前在项目目录执行 `npm run db:migrate:turso`。脚本读取本地 SQLite 的一致快照，迁移工作经历、项目经历、技能、联系信息、数据版本及管理员密码哈希。原密码继续有效；会话不迁移。本地文件不变；目标数据库有任何已有记录时停止，不覆盖数据。
 4. 在 Vercel 项目 **Settings → Environment Variables** 添加：
 
 | 变量                 | 内容                                                             |
@@ -47,3 +49,7 @@ Vercel Functions 没有共享的持久可写本地磁盘。`/var/task/data` 不�
 - 本地验证：`npm test` 包含云端适配器、事务回滚、迁移和本地数据库测试；`npm run build` 后执行 `node scripts/test-http.cjs` 检查页面和登录接口。云端适配器测试使用本地 libSQL 传输替身，实际 Turso 连接仍须在配置真实凭据后验证。
 
 参考：[Vercel SQLite 限制](https://vercel.com/kb/guide/is-sqlite-supported-in-vercel)、[Turso TypeScript](https://docs.turso.tech/sdk/ts/quickstart)。
+
+## 可选的 DeepSeek 简历分类
+
+在 Vercel 项目 Settings → Environment Variables 中，为需要使用的环境添加服务端密钥 `DEEPSEEK_API_KEY`，可选设置 `DEEPSEEK_RESUME_MODEL`（默认 `deepseek-flash`），保存后重新部署。不要使用 NEXT_PUBLIC_ 前缀。生产密钥不要用于不受信任的预览部署。函数需能访问 DeepSeek 的 Chat Completions 接口。密钥未配置时本地解析仍可使用。更换或移除密钥后重新部署生效。

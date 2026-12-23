@@ -24,6 +24,7 @@ function db() {
   mkdirSync(path.dirname(filename), { recursive: true });
   connection = new DatabaseSync(filename);
   connection.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;
+    CREATE TABLE IF NOT EXISTS resume_projects (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
     CREATE TABLE IF NOT EXISTS engineering_notes (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
     CREATE TABLE IF NOT EXISTS metadata (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS work_experiences (id TEXT PRIMARY KEY, position INTEGER NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)));
@@ -48,6 +49,7 @@ function db() {
   return connection;
 }
 function writeRows(database, data) {
+  database.prepare('INSERT INTO resume_projects VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload').run(JSON.stringify(data.projects ?? []));
   database.prepare('INSERT INTO engineering_notes VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload').run(JSON.stringify(data.notes ?? defaultNotes));
   database.prepare('DELETE FROM work_experiences').run();
   database.prepare('DELETE FROM technical_skills').run();
@@ -85,6 +87,7 @@ function readResume() {
         .prepare('SELECT payload FROM technical_skills ORDER BY position')
         .all()
         .map((row) => JSON.parse(row.payload)),
+      projects: JSON.parse(database.prepare('SELECT payload FROM resume_projects WHERE id=1').get()?.payload ?? '[]'),
       notes: JSON.parse(database.prepare('SELECT payload FROM engineering_notes WHERE id=1').get()?.payload ?? JSON.stringify(defaultNotes)),
       contacts: JSON.parse(
         database.prepare('SELECT payload FROM contact_info WHERE id=1').get()
@@ -225,13 +228,23 @@ function validateResume(input) {
     )
       throw new InputError(`${key} 请填写该平台的 HTTPS 链接`);
   }
+  const projects = data.projects === undefined ? undefined : rows(data.projects, '项目经历', row => ({
+    name: text(row.name, '项目名称'),
+    dates: text(row.dates ?? '', '项目时间', 200, false),
+    company: text(row.company ?? '', '所属公司', 200, false),
+    role: text(row.role ?? '', '担任角色', 200, false),
+    summary: text(row.summary ?? '', '项目简介', 10000, false, true),
+    responsibilities: text(row.responsibilities ?? '', '个人职责', 10000, false, true),
+    technologies: text(row.technologies ?? '', '技术栈', 1000, false),
+    achievements: text(row.achievements ?? '', '项目成果', 10000, false, true),
+  }));
   const notes = data.notes === undefined ? undefined : rows(data.notes, '工程笔记', row => ({
     type: text(row.type, '笔记分类', 100),
     title: text(row.title, '笔记标题', 200),
     blurb: text(row.blurb, '笔记内容', 10000, true, true),
     ...Object.fromEntries(['typeZh', 'titleZh', 'blurbZh'].filter(key => row[key] !== undefined).map(key => [key, text(row[key], '中文笔记', key === 'blurbZh' ? 10000 : key === 'typeZh' ? 100 : 200, false, key === 'blurbZh')])),
   }));
-  return { revision: data.revision, roles, skills, contacts, ...(notes === undefined ? {} : { notes }) };
+  return { revision: data.revision, roles, skills, contacts, ...(projects === undefined ? {} : { projects }), ...(notes === undefined ? {} : { notes }) };
 }
 function saveResume(input) {
   const data = validateResume(input);
@@ -252,6 +265,7 @@ function saveResume(input) {
         .prepare('SELECT payload FROM technical_skills ORDER BY position')
         .all()
         .map((row) => JSON.parse(row.payload)),
+      projects: JSON.parse(database.prepare('SELECT payload FROM resume_projects WHERE id=1').get()?.payload ?? '[]'),
       notes: JSON.parse(database.prepare('SELECT payload FROM engineering_notes WHERE id=1').get()?.payload ?? JSON.stringify(defaultNotes)),
       contacts: JSON.parse(
         database.prepare('SELECT payload FROM contact_info WHERE id=1').get()

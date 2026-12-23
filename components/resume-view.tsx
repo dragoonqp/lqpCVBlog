@@ -5,6 +5,7 @@ import {
   ChartNoAxesCombined,
   Code2,
   FileText,
+  FolderKanban,
   Mail,
   MapPin,
   Phone,
@@ -65,7 +66,7 @@ function SkillTooltip({
 }
 
 export default function ResumeView({ data }: { data: ResumeData }) {
-  const { skills, roles, contacts, notes } = data;
+  const { skills, roles, projects, contacts, notes } = data;
   const [locale, setLocale] = useState<'en' | 'zh'>('en');
   useEffect(() => {
     try {
@@ -278,6 +279,38 @@ export default function ResumeView({ data }: { data: ResumeData }) {
               ))}
             </div>
           </section>
+          {projects.length > 0 && (
+            <section id="projects" className="main-section" aria-labelledby="projects-heading">
+              <h2 id="projects-heading">
+                <span className="section-icon"><FolderKanban size={16} /></span>
+                {t('Project Experience', '项目经历')}
+              </h2>
+              {projects.map(project => (
+                <article className="role resume-project" key={project.id}>
+                  <div className="role-heading">
+                    <h3>{project.name}</h3>
+                    {project.dates && <span className="role-date">{project.dates}</span>}
+                  </div>
+                  {(project.company || project.role) && (
+                    <h4>{[project.company, project.role].filter(Boolean).join(' · ')}</h4>
+                  )}
+                  {project.summary && <p>{project.summary}</p>}
+                  {project.responsibilities && (
+                    <p><strong>{t('Responsibilities', '个人职责')}</strong>{project.responsibilities}</p>
+                  )}
+                  {project.achievements && (
+                    <p><strong>{t('Results', '项目成果')}</strong>{project.achievements}</p>
+                  )}
+                  {project.technologies && (
+                    <div className="tags" aria-label={t('Tech stack', '技术栈')}>
+                      {project.technologies.split(/[,，、;；|｜\n]/).map(tag => tag.trim()).filter(Boolean)
+                        .map((tag, index) => <span key={index}>{tag}</span>)}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </section>
+          )}
           <section
             id="notes"
             className="main-section"

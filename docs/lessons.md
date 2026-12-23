@@ -35,3 +35,9 @@ alwaysApply: false
 ## Promovidas (histórico curto)
 > Rastro de para onde foram as lições podadas — só o link, sem reexplicar. Poda este histórico também.
 - <YYYY-MM-DD: "<lição>" → [ADR-NNNN](architecture/adr/NNNN-*.md) / glossary / CLAUDE.md>
+
+- 2026-12-22 · Next 14 会对作为静态资源输出的 PDF.js worker 再次压缩，导致 import.meta 构建报错。使用 Webpack 的模块 Worker 入口。
+
+- 2026-12-22 · 使用 STSong-Light 等 CID 字体且未嵌入字符映射的中文 PDF 需要本地 cmap 支持。用文字可选的 CID 样本和纯图片样本分别回归。
+- 2026-12-23 · 编号项目可能直接嵌在工作经历下。先分离 Project 1: 等标题，再寻找公司和职位，避免把城市和项目名当作雇主、岗位。
+- 2026-12-23 · 只有编号项目的任职要按任职边界复用项目名作描述。AI 片段过滤若丢弃所有非文本标记，会误判这类任职缺描述。

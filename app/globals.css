@@ -886,3 +886,72 @@ footer {
 .contact-unlock-form input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
 .contact-unlock-form [role="alert"] { color: #b42318; }
 .generated-access-code { display: block; overflow-wrap: anywhere; margin: 12px 0; font-size: 18px; }
+
+.resume-import {
+  border: 1px solid #d9e2f0;
+  background: #f7faff;
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-top: 14px;
+  font-size: 0.875rem;
+}
+.import-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.import-row p { margin: 4px 0 0; }
+.import-row button { display: inline-flex; align-items: center; gap: 6px; }
+.import-result {
+  border-top: 1px solid #d9e2f0;
+  margin-top: 14px;
+  padding-top: 12px;
+  color: #254f78;
+  overflow-wrap: anywhere;
+}
+.import-result .import-row { align-items: flex-start; margin-top: 10px; }
+.import-result details { min-width: 0; flex: 1 1 240px; }
+.import-result summary { cursor: pointer; }
+.import-result ul { max-height: 12rem; overflow: auto; padding-left: 20px; margin: 6px 0; }
+.import-result li { white-space: pre-line; }
+
+.resume-project,
+.project-editor h3 {
+  overflow-wrap: anywhere;
+}
+.resume-project .role-date {
+  white-space: normal;
+}
+.resume-project p {
+  white-space: pre-line;
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+.resume-project strong {
+  font-size: 0.875rem;
+  color: var(--ink);
+  margin-right: 0.6em;
+}
+.resume-project .tags span {
+  background: #f1f5fb;
+  color: #42628d;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.project-editor .form-grid label {
+  min-width: 0;
+}
+
+.import-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.import-preview { margin-top: 14px; border-top: 1px solid #d9e2f0; padding-top: 14px; }
+.import-preview p { margin: 6px 0 12px; }
+.import-preview ol {
+  max-height: 18rem; overflow: auto; background: white; border: 1px solid #d9e2f0;
+  padding: 8px 12px 8px 42px; border-radius: 8px; margin-bottom: 12px;
+  list-style: decimal; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.import-preview li { padding: 4px 0; }
+.import-preview small { color: #416187; }
+.import-preview [role="alert"] { color: #b42318; }

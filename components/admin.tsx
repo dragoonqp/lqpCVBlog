@@ -4,6 +4,7 @@ import type { Contacts, ResumeData, Role, Skill } from '@/lib/resume-types';
 import { saveWithRebase, DraftConflict } from '@/lib/save-resume.cjs';
 import { insertPastedText } from '@/lib/paste-format.cjs';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
+import ResumeImport from '@/components/resume-import';
 import ContactCodes from '@/components/contact-codes';
 import { skillGroups } from '@/lib/resume-types';
 
@@ -77,6 +78,17 @@ const contactFields: {
     type: 'url',
   },
 ];
+const projectFields = [
+  ['name', '项目名称', 200],
+  ['dates', '项目时间', 200],
+  ['company', '所属公司', 200],
+  ['role', '担任角色', 200],
+  ['summary', '项目简介', 10000],
+  ['responsibilities', '个人职责', 10000],
+  ['technologies', '项目技术栈（逗号分隔）', 1000],
+  ['achievements', '项目成果', 10000],
+] as const;
+
 export default function Admin({
   initialData,
 }: {
@@ -84,7 +96,7 @@ export default function Admin({
 }) {
   const [data, setData] = useState(initialData);
   const [baseline, setBaseline] = useState(JSON.stringify(initialData));
-  const [tab, setTab] = useState<'roles' | 'skills' | 'notes' | 'contacts' | 'account'>(
+  const [tab, setTab] = useState<'roles' | 'projects' | 'skills' | 'notes' | 'contacts' | 'account'>(
     'roles',
   );
   const [savedPopup, setSavedPopup] = useState(false);
@@ -155,7 +167,7 @@ export default function Admin({
           ),
         },
     );
-  function move(kind: 'roles' | 'skills' | 'notes', index: number, direction: number) {
+  function move(kind: 'roles' | 'projects' | 'skills' | 'notes', index: number, direction: number) {
     if (!data) return;
     const rows = [...data[kind]];
     [rows[index], rows[index + direction]] = [
@@ -164,7 +176,7 @@ export default function Admin({
     ];
     setData({ ...data, [kind]: rows });
   }
-  function rowActions(kind: 'roles' | 'skills' | 'notes', index: number, name: string) {
+  function rowActions(kind: 'roles' | 'projects' | 'skills' | 'notes', index: number, name: string) {
     return (
       <div className="row-actions">
         <button
@@ -300,6 +312,17 @@ export default function Admin({
           </button>
         </div>
       </header>
+      <ResumeImport
+        data={data}
+        disabled={busy}
+        run={action}
+        onChange={(next) => {
+          setData(next);
+          setError('');
+          setMessage('');
+          if (tab === 'account') setTab('roles');
+        }}
+      />
       <div
         className="admin-tabs"
         role="tablist"
@@ -332,6 +355,7 @@ export default function Admin({
         {(
           [
             ['roles', '工作经历'],
+            ['projects', '项目经历'],
             ['skills', 'Technical Skills'],
             ['notes', '工程笔记'],
             ['contacts', '基本信息'],
@@ -577,6 +601,59 @@ export default function Admin({
                           }
                         />
                       </label>
+                    </div>
+                  </article>
+                ))}
+              </>
+            )}
+            {tab === 'projects' && (
+              <>
+                <div className="panel-heading">
+                  <div>
+                    <h2>项目经历</h2>
+                    <p>仅项目名称必填。个人项目可留空公司，技术栈仅在本项目中展示。</p>
+                  </div>
+                  <button type="button" disabled={data.projects.length >= 200}
+                    onClick={() => setData({ ...data, projects: [...data.projects, {
+                      id: crypto.randomUUID(), name: '', dates: '', company: '', role: '',
+                      summary: '', responsibilities: '', technologies: '', achievements: '',
+                    }] })}>
+                    ＋ 添加项目
+                  </button>
+                </div>
+                {!data.projects.length && (
+                  <p className="empty-state">还没有项目经历。可以导入简历或手动添加项目。</p>
+                )}
+                {data.projects.map((project, i) => (
+                  <article key={project.id} className="editor-card project-editor">
+                    <div className="editor-card-heading">
+                      <h3>{String(i + 1).padStart(2, '0')} · {project.name || '新项目'}</h3>
+                      {rowActions('projects', i, project.name || '新项目')}
+                    </div>
+                    <div className="form-grid">
+                      {projectFields.map(([field, label, limit]) => {
+                        const update = (value: string) => setData(current => current && ({
+                          ...current,
+                          projects: current.projects.map(item =>
+                            item.id === project.id ? { ...item, [field]: value } : item),
+                        }));
+                        const props = {
+                          value: project[field],
+                          maxLength: limit,
+                          onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(event.target.value),
+                        };
+                        return (
+                          <label className={limit > 200 ? 'wide' : ''} key={field}>
+                            {label}
+                            {limit === 10000 ? (
+                              <textarea rows={4} {...props}
+                                onPaste={event => applyPastedText(event, project[field], update)} />
+                            ) : (
+                              <input required={field === 'name'} {...props} />
+                            )}
+                          </label>
+                        );
+                      })}
                     </div>
                   </article>
                 ))}
