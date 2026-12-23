@@ -10,8 +10,7 @@ const {
 } = require('node:crypto');
 const { promisify } = require('node:util');
 const scrypt = promisify(scryptCallback);
-const seed = require('./seed.json');
-const defaultNotes = require('./notes-seed.json');
+const { seed, defaultNotes, withChinese, readChinese, encodeChinese } = require('./resume-defaults.mjs');
 let connection;
 function db() {
   if (process.env.VERCEL)
@@ -24,6 +23,7 @@ function db() {
   mkdirSync(path.dirname(filename), { recursive: true });
   connection = new DatabaseSync(filename);
   connection.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;
+    CREATE TABLE IF NOT EXISTS resume_zh (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
     CREATE TABLE IF NOT EXISTS resume_projects (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
     CREATE TABLE IF NOT EXISTS engineering_notes (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
     CREATE TABLE IF NOT EXISTS metadata (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL);
@@ -49,6 +49,7 @@ function db() {
   return connection;
 }
 function writeRows(database, data) {
+  database.prepare('INSERT INTO resume_zh VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload').run(encodeChinese(data));
   database.prepare('INSERT INTO resume_projects VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload').run(JSON.stringify(data.projects ?? []));
   database.prepare('INSERT INTO engineering_notes VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload').run(JSON.stringify(data.notes ?? defaultNotes));
   database.prepare('DELETE FROM work_experiences').run();
@@ -87,6 +88,7 @@ function readResume() {
         .prepare('SELECT payload FROM technical_skills ORDER BY position')
         .all()
         .map((row) => JSON.parse(row.payload)),
+      ...readChinese(database.prepare('SELECT payload FROM resume_zh WHERE id=1').get()?.payload),
       projects: JSON.parse(database.prepare('SELECT payload FROM resume_projects WHERE id=1').get()?.payload ?? '[]'),
       notes: JSON.parse(database.prepare('SELECT payload FROM engineering_notes WHERE id=1').get()?.payload ?? JSON.stringify(defaultNotes)),
       contacts: JSON.parse(
@@ -95,7 +97,7 @@ function readResume() {
       ),
     };
     database.exec('COMMIT');
-    return result;
+    return withChinese(result);
   } catch (error) {
     database.exec('ROLLBACK');
     throw error;
@@ -149,7 +151,7 @@ function validateResume(input) {
       return { id, ...map(row) };
     });
   }
-  const roles = rows(data.roles, '工作经历', (row) => {
+  const validateRoles = (list) => rows(list, '工作经历', (row) => {
     if (!Array.isArray(row.tags) || row.tags.length > 30)
       throw new InputError('每条经历最多 30 个标签');
     return {
@@ -167,6 +169,7 @@ function validateResume(input) {
       tags: row.tags.map((tag) => text(tag, '标签', 200)),
     };
   });
+  const roles = validateRoles(data.roles);
   const skills = rows(data.skills, '技能', (row) => {
     if (
       !['Frontend', 'Full-stack', 'Visual', 'Engineering'].includes(row.group)
@@ -228,7 +231,7 @@ function validateResume(input) {
     )
       throw new InputError(`${key} 请填写该平台的 HTTPS 链接`);
   }
-  const projects = data.projects === undefined ? undefined : rows(data.projects, '项目经历', row => ({
+  const validateProjects = (list) => rows(list, '项目经历', row => ({
     name: text(row.name, '项目名称'),
     dates: text(row.dates ?? '', '项目时间', 200, false),
     company: text(row.company ?? '', '所属公司', 200, false),
@@ -238,13 +241,20 @@ function validateResume(input) {
     technologies: text(row.technologies ?? '', '技术栈', 1000, false),
     achievements: text(row.achievements ?? '', '项目成果', 10000, false, true),
   }));
+  const projects = data.projects === undefined ? undefined : validateProjects(data.projects);
   const notes = data.notes === undefined ? undefined : rows(data.notes, '工程笔记', row => ({
     type: text(row.type, '笔记分类', 100),
     title: text(row.title, '笔记标题', 200),
     blurb: text(row.blurb, '笔记内容', 10000, true, true),
     ...Object.fromEntries(['typeZh', 'titleZh', 'blurbZh'].filter(key => row[key] !== undefined).map(key => [key, text(row[key], '中文笔记', key === 'blurbZh' ? 10000 : key === 'typeZh' ? 100 : 200, false, key === 'blurbZh')])),
   }));
-  return { revision: data.revision, roles, skills, contacts, ...(projects === undefined ? {} : { projects }), ...(notes === undefined ? {} : { notes }) };
+  return {
+    revision: data.revision, roles, skills, contacts,
+    ...(data.rolesZh === undefined ? {} : { rolesZh: validateRoles(data.rolesZh) }),
+    ...(data.projectsZh === undefined ? {} : { projectsZh: validateProjects(data.projectsZh) }),
+    ...(projects === undefined ? {} : { projects }),
+    ...(notes === undefined ? {} : { notes }),
+  };
 }
 function saveResume(input) {
   const data = validateResume(input);
@@ -265,6 +275,7 @@ function saveResume(input) {
         .prepare('SELECT payload FROM technical_skills ORDER BY position')
         .all()
         .map((row) => JSON.parse(row.payload)),
+      ...readChinese(database.prepare('SELECT payload FROM resume_zh WHERE id=1').get()?.payload),
       projects: JSON.parse(database.prepare('SELECT payload FROM resume_projects WHERE id=1').get()?.payload ?? '[]'),
       notes: JSON.parse(database.prepare('SELECT payload FROM engineering_notes WHERE id=1').get()?.payload ?? JSON.stringify(defaultNotes)),
       contacts: JSON.parse(
@@ -272,10 +283,11 @@ function saveResume(input) {
           .payload,
       ),
     };
-    const merged = resolveSave(data, baseline, current, InputError);
-    if (sameContent(merged, current)) {
+    const normalized = withChinese(current);
+    const merged = resolveSave(data, baseline, normalized, InputError);
+    if (sameContent(merged, normalized)) {
       database.exec('COMMIT');
-      return current;
+      return normalized;
     }
     writeRows(database, merged);
     database

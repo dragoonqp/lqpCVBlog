@@ -158,6 +158,7 @@ test('Migration preserves edited data and password hashes and refuses nonempty d
   const { DatabaseSync } = require('node:sqlite');
   const { migrateLocal } = require('../scripts/migrate-turso.cjs');
   const { schema, writeStatements } = require('../server/remote-store.cjs');
+  const {withChinese}=await import('../lib/resume-i18n.cjs');
   const seed = structuredClone(require('../server/seed.json'));
   seed.roles[0].company = 'Migrated Company';
   seed.revision = 17;
@@ -170,7 +171,7 @@ test('Migration preserves edited data and password hashes and refuses nonempty d
         ? source.exec(statement)
         : source.prepare(statement.sql).run(...statement.args);
     // A source created before independent project records has no project table.
-    source.exec('DROP TABLE resume_projects');
+    source.exec('DROP TABLE resume_projects; DROP TABLE resume_zh');
     source.prepare('INSERT INTO metadata VALUES(1, ?)').run(seed.revision);
     const { hashPassword } = require('../server/local-store.cjs');
     source
@@ -183,10 +184,10 @@ test('Migration preserves edited data and password hashes and refuses nonempty d
       admins: 1,
     });
     const store = createRemoteStore(target);
-    assert.deepEqual(await store.readResume(), seed);
+    assert.deepEqual(await store.readResume(), withChinese(seed));
     assert.ok(await store.login('original-admin', 'migrated-password-123'));
     await assert.rejects(migrateLocal(source, target), /已有数据/);
-    assert.deepEqual(await store.readResume(), seed);
+    assert.deepEqual(await store.readResume(), withChinese(seed));
   } finally {
     source.close();
     target.close();
@@ -207,6 +208,7 @@ test('Consistent admin reads bypass a stale replica snapshot', async () => {
         'SELECT payload FROM contact_info WHERE id=1',
         'SELECT payload FROM engineering_notes WHERE id=1',
         'SELECT payload FROM resume_projects WHERE id=1',
+        'SELECT payload FROM resume_zh WHERE id=1',
       ],
       'read',
     );

@@ -20,6 +20,7 @@ await test('AC-5 / AC-8 / AC-9: ordered project CRUD, legacy requests, validatio
     const draft = importResume(
       base,
       '工作经历\n测试公司 | 工程师 | 2020 - 至今\n维护系统。\nProjects\nProject name: One\nDescription: First\nProject name: Two\nDescription: Second',
+      'en',
     ).draft;
     draft.projects.reverse();
     const saved = local.saveResume(draft);

@@ -1,4 +1,5 @@
 'use client';
+import { technologyTags } from '@/lib/tech-tags.mjs';
 
 import {
   BriefcaseBusiness,
@@ -66,8 +67,10 @@ function SkillTooltip({
 }
 
 export default function ResumeView({ data }: { data: ResumeData }) {
-  const { skills, roles, projects, contacts, notes } = data;
+  const { skills, contacts, notes } = data;
   const [locale, setLocale] = useState<'en' | 'zh'>('en');
+  const roles = locale === 'zh' ? data.rolesZh : data.roles;
+  const projects = locale === 'zh' ? data.projectsZh : data.projects;
   useEffect(() => {
     try {
       if (localStorage.getItem('resume-language') === 'zh') setLocale('zh');
@@ -263,16 +266,16 @@ export default function ResumeView({ data }: { data: ResumeData }) {
                     <h3>{role.company}</h3>
                     <span className="role-date">{role.dates}</span>
                   </div>
-                  <h4>{t(role.role, role.roleZh)}</h4>
+                  <h4>{role.role}</h4>
                   <ul className="role-description">
-                    <li>{t(role.summary, role.summaryZh)}</li>
+                    <li>{role.summary}</li>
                   </ul>
                   <div className="tags">
                     {role.tags.map((tag) => (
                       <span key={tag}>{tag}</span>
                     ))}
                     {role.stat && (
-                      <span className="achievement">{t(role.stat)}</span>
+                      <span className="achievement">{role.stat}</span>
                     )}
                   </div>
                 </article>
@@ -303,8 +306,7 @@ export default function ResumeView({ data }: { data: ResumeData }) {
                   )}
                   {project.technologies && (
                     <div className="tags" aria-label={t('Tech stack', '技术栈')}>
-                      {project.technologies.split(/[,，、;；|｜\n]/).map(tag => tag.trim()).filter(Boolean)
-                        .map((tag, index) => <span key={index}>{tag}</span>)}
+                      {technologyTags(project.technologies).map(tag => <span key={tag}>{tag}</span>)}
                     </div>
                   )}
                 </article>

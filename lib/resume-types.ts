@@ -53,6 +53,8 @@ export type ResumeProject = {
   achievements: string;
 };
 export type ResumeData = {
+  rolesZh: Role[];
+  projectsZh: ResumeProject[];
   projects: ResumeProject[];
   notes: EngineeringNote[];
   revision: number;

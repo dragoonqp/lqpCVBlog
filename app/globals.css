@@ -934,7 +934,14 @@ footer {
   color: var(--ink);
   margin-right: 0.6em;
 }
+.project-tag-preview {
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.project-tag-preview .tags span,
 .resume-project .tags span {
+  overflow-wrap: anywhere;
   background: #f1f5fb;
   color: #42628d;
   padding: 2px 8px;
@@ -955,3 +962,18 @@ footer {
 .import-preview li { padding: 4px 0; }
 .import-preview small { color: #416187; }
 .import-preview [role="alert"] { color: #b42318; }
+
+.experience-language, .pair-tools {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.admin-shell .experience-language { margin-bottom: 16px; }
+.experience-language span, .pair-tools span { font-size: 13px; color: var(--muted); }
+.experience-language button[aria-pressed='true'] {
+  color: white; background: var(--blue); border-color: var(--blue);
+}
+.admin-shell .import-target { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.admin-shell .import-target select { width: auto; padding: 8px; background: white; }
+.pair-tools { margin-top: 12px; }
+.pair-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.pair-columns > div { min-width: 0; }
+.import-actions { align-items: center; }

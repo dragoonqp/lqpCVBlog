@@ -9,18 +9,22 @@ const {
 } = require('../server/remote-store.cjs');
 const { validateResume } = require('../server/local-store.cjs');
 async function migrateLocal(source, target) {
+  const { readChinese, defaultNotes } = await import('../server/resume-defaults.mjs');
   source.exec('BEGIN');
   let data, admins;
   try {
     data = validateResume({
       revision: source.prepare('SELECT revision FROM metadata WHERE id=1').get()
         .revision,
+      ...(source.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='resume_zh'").get()
+        ? readChinese(source.prepare('SELECT payload FROM resume_zh WHERE id=1').get()?.payload)
+        : {}),
       projects: source.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='resume_projects'").get()
         ? JSON.parse(source.prepare('SELECT payload FROM resume_projects WHERE id=1').get()?.payload ?? '[]')
         : [],
       notes: source.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='engineering_notes'").get()
-        ? JSON.parse(source.prepare('SELECT payload FROM engineering_notes WHERE id=1').get()?.payload ?? JSON.stringify(require('../server/notes-seed.json')))
-        : require('../server/notes-seed.json'),
+        ? JSON.parse(source.prepare('SELECT payload FROM engineering_notes WHERE id=1').get()?.payload ?? JSON.stringify(defaultNotes))
+        : defaultNotes,
       roles: source
         .prepare('SELECT payload FROM work_experiences ORDER BY position')
         .all()
@@ -52,6 +56,7 @@ async function migrateLocal(source, target) {
           'metadata',
           'engineering_notes',
           'resume_projects',
+          'resume_zh',
           'work_experiences',
           'technical_skills',
           'contact_info',

@@ -11,7 +11,7 @@ function canonical(value) {
   return value;
 }
 function sameContent(a, b) {
-  return ['roles', 'projects', 'skills', 'contacts', 'notes'].every(
+  return ['roles', 'projects', 'rolesZh', 'projectsZh', 'skills', 'contacts', 'notes'].every(
     (key) =>
       JSON.stringify(canonical(a[key])) === JSON.stringify(canonical(b[key])),
   );
@@ -24,7 +24,7 @@ function resolveSave(data, baseline, current, InputError) {
     }
   }
   // A missing list comes from an older editor. Only an explicit [] clears it.
-  for (const key of ['projects', 'notes']) {
+  for (const key of ['rolesZh','projectsZh','projects', 'notes']) {
     if (data[key] === undefined) data = { ...data, [key]: current[key] };
     if (baseline && baseline[key] === undefined)
       baseline = { ...baseline, [key]: current[key] };

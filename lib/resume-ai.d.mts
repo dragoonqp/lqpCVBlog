@@ -12,4 +12,6 @@ export function importClassifiedResume(
   current: Parameters<typeof importResume>[0],
   text: string,
   result: unknown,
+  locale?: 'en' | 'zh',
 ): ReturnType<typeof importResume>;
+export function sensitive(value: string): boolean;

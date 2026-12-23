@@ -66,7 +66,7 @@ await test('AC-2: recognize English and Chinese date-first, inline and multi-lin
   ].join('\n');
   const { draft } = importResume(empty(), text);
   assert.deepEqual(
-    draft.roles.map((r) => [r.company, r.role, r.summary]),
+    draft.rolesZh.map((r) => [r.company, r.role, r.summary]),
     [
       ['星河科技有限公司', '前端工程师', '负责组件库。'],
       ['Example Inc', 'Senior Engineer', 'Built an API.'],
@@ -163,9 +163,9 @@ await test('AC-2 / AC-7: separate roles, structured projects and undated persona
     'Example University',
   ].join('\n');
   const { draft } = importResume(empty(), text);
-  assert.equal(draft.roles[0].summary, '研发业务系统。');
-  assert.equal(draft.projects.length, 2);
-  const [first, personal] = draft.projects;
+  assert.equal(draft.rolesZh[0].summary, '研发业务系统。');
+  assert.equal(draft.projectsZh.length, 2);
+  const [first, personal] = draft.projectsZh;
   assert.deepEqual(first, {
     id: first.id,
     name: '交易平台',
@@ -209,16 +209,12 @@ await test('AC-7 / AC-10: numbered projects inside a job are distinct from job t
       ['Second Ltd', 'Engineer'],
     ],
   );
-  assert.equal(draft.roles[0].summary, 'Service Recovery (SCOTT)\nMobile App');
-  assert.equal(draft.roles[1].summary, 'Regular duties.');
-  assert.deepEqual(
-    draft.projects.map((p) => [p.name, p.summary, p.responsibilities]),
-    [
-      ['Service Recovery (SCOTT)', 'Developed a service.', ''],
-      ['Mobile App', 'Handled releases.', ''],
-      ['数据平台', '', '构建报表'],
-    ],
+  assert.equal(draft.roles[0].summary, text.split('\n').slice(4, 8).join('\n'));
+  assert.equal(
+    draft.roles[1].summary,
+    text.split('\n').slice(9, 12).join('\n'),
   );
+  assert.deepEqual(draft.projects, []);
   assert.equal(importResume(draft, text).draft, draft);
   store.validateResume(draft);
 });
@@ -255,7 +251,7 @@ await test('AC-4: only fill blank contacts and keep unrelated sections and untru
   current.contacts.email = 'keep@example.org';
   const text =
     '个人信息\n姓名：新姓名\n电话：+86 139 0000 0012\nEmail: other@example.com\n所在地：广州\nhttps://linkedin.com.evil.example/x\nhttps://www.linkedin.com/in/test\nhttps://wa.me/12345\nhttps://t.me/demo\n工程笔记\n联系方式以外';
-  const { draft } = importResume(current, text + '\n' + complete);
+  const { draft } = importResume(current, text + '\n' + complete, 'zh');
   assert.deepEqual(draft.contacts, {
     ...current.contacts,
     phone: '+86 139 0000 0012',
@@ -265,9 +261,9 @@ await test('AC-4: only fill blank contacts and keep unrelated sections and untru
     telegram: 'https://t.me/demo',
   });
   assert.deepEqual(draft.notes, []);
-  assert.equal(importResume(draft, text + '\n' + complete).draft, draft);
+  assert.equal(importResume(draft, text + '\n' + complete, 'zh').draft, draft);
   assert.equal(
-    importResume(empty(), 'Contact: new@example.org\n' + complete).draft
+    importResume(empty(), 'Contact: new@example.org\n' + complete, 'zh').draft
       .contacts.email,
     'new@example.org',
   );
@@ -329,6 +325,7 @@ await test('AC-5 / AC-6 / AC-10: missing or incomplete sections block all change
 await test('AC-7: recognize standalone project labels, repeated sections and separated dates', () => {
   const text = [
     work,
+    '个人项目',
     '项目名称：个人博客',
     '项目简介：写作工具',
     '项目经验',
@@ -377,8 +374,13 @@ await test('AC-10: preserve a title and employer above a location/date row and r
       ['Another Ltd', 'Product Manager'],
     ],
   );
-  assert.deepEqual(
-    result.draft.projects.map((p) => p.name),
-    ['Recovery', 'Monitoring', 'Reporting'],
+  assert.deepEqual(result.draft.projects, []);
+  assert.equal(
+    result.draft.roles[0].summary,
+    text.split('\n').slice(3, 7).join('\n'),
+  );
+  assert.equal(
+    result.draft.roles[1].summary,
+    text.split('\n').slice(-3).join('\n'),
   );
 });

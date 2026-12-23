@@ -8,10 +8,10 @@ const {
   hashPassword,
   verifyPassword,
 } = require('./local-store.cjs');
-const seed = require('./seed.json');
-const defaultNotes = require('./notes-seed.json');
+const { seed, defaultNotes, withChinese, readChinese, encodeChinese } = require('./resume-defaults.mjs');
 const schema = [
   ...contactSchema,
+  'CREATE TABLE IF NOT EXISTS resume_zh (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)))',
   'CREATE TABLE IF NOT EXISTS resume_projects (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)))',
   'CREATE TABLE IF NOT EXISTS engineering_notes (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)))',
   'CREATE TABLE IF NOT EXISTS metadata (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL)',
@@ -52,6 +52,7 @@ function openClient() {
 }
 function writeStatements(data) {
   return [
+    { sql: 'INSERT INTO resume_zh VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload', args: [encodeChinese(data)] },
     { sql: 'INSERT INTO resume_projects VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload', args: [JSON.stringify(data.projects ?? [])] },
     { sql: 'INSERT INTO engineering_notes VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload', args: [JSON.stringify(data.notes ?? defaultNotes)] },
     'DELETE FROM work_experiences',
@@ -138,18 +139,20 @@ function createRemoteStore(client, options = {}) {
         'SELECT payload FROM contact_info WHERE id=1',
         'SELECT payload FROM engineering_notes WHERE id=1',
         'SELECT payload FROM resume_projects WHERE id=1',
+        'SELECT payload FROM resume_zh WHERE id=1',
       ],
       // Admin reads must reach the primary to avoid stale revision tokens.
       consistent ? 'write' : 'read',
     );
-    return {
+    return withChinese({
+      ...readChinese(results[6].rows[0]?.payload),
       revision: Number(results[0].rows[0].revision),
       roles: results[1].rows.map((row) => JSON.parse(row.payload)),
       skills: results[2].rows.map((row) => JSON.parse(row.payload)),
       contacts: JSON.parse(results[3].rows[0].payload),
       projects: JSON.parse(results[5].rows[0]?.payload ?? '[]'),
       notes: JSON.parse(results[4].rows[0]?.payload ?? JSON.stringify(defaultNotes)),
-    };
+    });
   }
   async function saveResume(input) {
     const data = validateResume(input);
@@ -164,15 +167,17 @@ function createRemoteStore(client, options = {}) {
         'SELECT payload FROM contact_info WHERE id=1',
         'SELECT payload FROM engineering_notes WHERE id=1',
         'SELECT payload FROM resume_projects WHERE id=1',
+        'SELECT payload FROM resume_zh WHERE id=1',
       ]);
-      const current = {
+      const current = withChinese({
+        ...readChinese(rows[6].rows[0]?.payload),
         revision: Number(rows[0].rows[0].revision),
         roles: rows[1].rows.map((row) => JSON.parse(row.payload)),
         skills: rows[2].rows.map((row) => JSON.parse(row.payload)),
         contacts: JSON.parse(rows[3].rows[0].payload),
         projects: JSON.parse(rows[5].rows[0]?.payload ?? '[]'),
         notes: JSON.parse(rows[4].rows[0]?.payload ?? JSON.stringify(defaultNotes)),
-      };
+      });
       const merged = resolveSave(data, baseline, current, InputError);
       if (sameContent(merged, current)) return current;
       await tx.batch([

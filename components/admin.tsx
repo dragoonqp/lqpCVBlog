@@ -1,4 +1,5 @@
 'use client';
+import { technologyTags } from '@/lib/tech-tags.mjs';
 import { useEffect, useState, useRef } from 'react';
 import type { Contacts, ResumeData, Role, Skill } from '@/lib/resume-types';
 import { saveWithRebase, DraftConflict } from '@/lib/save-resume.cjs';
@@ -85,7 +86,7 @@ const projectFields = [
   ['role', '担任角色', 200],
   ['summary', '项目简介', 10000],
   ['responsibilities', '个人职责', 10000],
-  ['technologies', '项目技术栈（逗号分隔）', 1000],
+  ['technologies', '项目技术栈（支持逗号、加号、空格分隔的斜杠或换行）', 1000],
   ['achievements', '项目成果', 10000],
 ] as const;
 
@@ -100,6 +101,9 @@ export default function Admin({
     'roles',
   );
   const [savedPopup, setSavedPopup] = useState(false);
+  const [experienceLocale, setExperienceLocale] = useState<'en' | 'zh'>('en');
+  const rolesKey = experienceLocale === 'zh' ? 'rolesZh' : 'roles';
+  const projectsKey = experienceLocale === 'zh' ? 'projectsZh' : 'projects';
   const [noteLocale, setNoteLocale] = useState<'en' | 'zh'>('en');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -152,7 +156,7 @@ export default function Admin({
       (value) =>
         value && {
           ...value,
-          roles: value.roles.map((row) =>
+          [rolesKey]: value[rolesKey].map((row) =>
             row.id === id ? { ...row, ...patch } : row,
           ),
         },
@@ -167,7 +171,7 @@ export default function Admin({
           ),
         },
     );
-  function move(kind: 'roles' | 'projects' | 'skills' | 'notes', index: number, direction: number) {
+  function move(kind: 'roles' | 'projects' | 'rolesZh' | 'projectsZh' | 'skills' | 'notes', index: number, direction: number) {
     if (!data) return;
     const rows = [...data[kind]];
     [rows[index], rows[index + direction]] = [
@@ -176,7 +180,7 @@ export default function Admin({
     ];
     setData({ ...data, [kind]: rows });
   }
-  function rowActions(kind: 'roles' | 'projects' | 'skills' | 'notes', index: number, name: string) {
+  function rowActions(kind: 'roles' | 'projects' | 'rolesZh' | 'projectsZh' | 'skills' | 'notes', index: number, name: string) {
     return (
       <div className="row-actions">
         <button
@@ -313,14 +317,16 @@ export default function Admin({
         </div>
       </header>
       <ResumeImport
+        activeLocale={experienceLocale}
         data={data}
         disabled={busy}
         run={action}
-        onChange={(next) => {
+        onChange={(next, locale) => {
+          if(locale) setExperienceLocale(locale);
           setData(next);
           setError('');
           setMessage('');
-          if (tab === 'account') setTab('roles');
+          if (tab !== 'projects') setTab('roles');
         }}
       />
       <div
@@ -453,20 +459,27 @@ export default function Admin({
             id={`panel-${tab}`}
             aria-labelledby={`tab-${tab}`}
           >
+            {(tab === 'roles' || tab === 'projects') && (
+              <fieldset className="experience-language" aria-label="编辑经历语言">
+                <span>编辑版本</span>
+                <button type="button" aria-pressed={experienceLocale === 'en'} onClick={() => setExperienceLocale('en')}>英文版</button>
+                <button type="button" aria-pressed={experienceLocale === 'zh'} onClick={() => setExperienceLocale('zh')}>中文版</button>
+              </fieldset>
+            )}
             {tab === 'roles' && (
               <>
                 <div className="panel-heading">
                   <div>
                     <h2>工作经历</h2>
-                    <p>按展示顺序排列；删除后需保存才会生效。</p>
+                    <p>两个版本独立排序，修改后保存生效。</p>
                   </div>
                   <button
                     type="button"
                     onClick={() =>
                       setData({
                         ...data,
-                        roles: [
-                          ...data.roles,
+                        [rolesKey]: [
+                          ...data[rolesKey],
                           {
                             id: crypto.randomUUID(),
                             company: '',
@@ -483,19 +496,19 @@ export default function Admin({
                     ＋ 添加经历
                   </button>
                 </div>
-                {!data.roles.length && (
+                {!data[rolesKey].length && (
                   <p className="empty-state">
                     还没有工作经历，点击“添加经历”开始。
                   </p>
                 )}
-                {data.roles.map((row, i) => (
+                {data[rolesKey].map((row, i) => (
                   <article className="editor-card" key={row.id}>
                     <div className="editor-card-heading">
                       <h3>
                         {String(i + 1).padStart(2, '0')} ·{' '}
                         {row.company || '新工作经历'}
                       </h3>
-                      {rowActions('roles', i, row.company)}
+                      {rowActions(rolesKey, i, row.company)}
                     </div>
                     <div className="form-grid">
                       <label>
@@ -560,35 +573,6 @@ export default function Admin({
                         />
                       </label>
                       <label className="wide">
-                        中文职位（可选）
-                        <input
-                          maxLength={200}
-                          value={row.roleZh ?? ''}
-                          onChange={(e) =>
-                            updateRole(row.id, { roleZh: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label className="wide">
-                        中文经历描述（可选，中文模式优先显示；留空保留原文或内置翻译）
-                        <textarea
-                          rows={3}
-                          maxLength={10000}
-                          value={row.summaryZh ?? ''}
-                          onChange={(e) =>
-                            updateRole(row.id, { summaryZh: e.target.value })
-                          }
-                          onPaste={(event) =>
-                            applyPastedText(
-                              event,
-                              row.summaryZh ?? '',
-                              (summaryZh) =>
-                                updateRole(row.id, { summaryZh }),
-                            )
-                          }
-                        />
-                      </label>
-                      <label className="wide">
                         技术标签（英文逗号分隔，每个最多 200 个字符）
                         <input
                           value={row.tags.join(',')}
@@ -613,28 +597,28 @@ export default function Admin({
                     <h2>项目经历</h2>
                     <p>仅项目名称必填。个人项目可留空公司，技术栈仅在本项目中展示。</p>
                   </div>
-                  <button type="button" disabled={data.projects.length >= 200}
-                    onClick={() => setData({ ...data, projects: [...data.projects, {
+                  <button type="button" disabled={data[projectsKey].length >= 200}
+                    onClick={() => setData({ ...data, [projectsKey]: [...data[projectsKey], {
                       id: crypto.randomUUID(), name: '', dates: '', company: '', role: '',
                       summary: '', responsibilities: '', technologies: '', achievements: '',
                     }] })}>
                     ＋ 添加项目
                   </button>
                 </div>
-                {!data.projects.length && (
+                {!data[projectsKey].length && (
                   <p className="empty-state">还没有项目经历。可以导入简历或手动添加项目。</p>
                 )}
-                {data.projects.map((project, i) => (
+                {data[projectsKey].map((project, i) => (
                   <article key={project.id} className="editor-card project-editor">
                     <div className="editor-card-heading">
                       <h3>{String(i + 1).padStart(2, '0')} · {project.name || '新项目'}</h3>
-                      {rowActions('projects', i, project.name || '新项目')}
+                      {rowActions(projectsKey, i, project.name || '新项目')}
                     </div>
                     <div className="form-grid">
                       {projectFields.map(([field, label, limit]) => {
                         const update = (value: string) => setData(current => current && ({
                           ...current,
-                          projects: current.projects.map(item =>
+                          [projectsKey]: current[projectsKey].map(item =>
                             item.id === project.id ? { ...item, [field]: value } : item),
                         }));
                         const props = {
@@ -645,8 +629,8 @@ export default function Admin({
                         return (
                           <label className={limit > 200 ? 'wide' : ''} key={field}>
                             {label}
-                            {limit === 10000 ? (
-                              <textarea rows={4} {...props}
+                            {limit === 10000 || field === 'technologies' ? (
+                              <textarea rows={field === 'technologies' ? 2 : 4} {...props}
                                 onPaste={event => applyPastedText(event, project[field], update)} />
                             ) : (
                               <input required={field === 'name'} {...props} />
@@ -654,6 +638,14 @@ export default function Admin({
                           </label>
                         );
                       })}
+                      {project.technologies.trim() && (
+                        <div className="wide project-tag-preview">
+                          技术标签
+                          <div className="tags">
+                            {technologyTags(project.technologies).map(tag => <span key={tag}>{tag}</span>)}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </article>
                 ))}

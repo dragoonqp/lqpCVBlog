@@ -53,3 +53,7 @@ Vercel Functions 没有共享的持久可写本地磁盘。`/var/task/data` 不�
 ## 可选的 DeepSeek 简历分类
 
 在 Vercel 项目 Settings → Environment Variables 中，为需要使用的环境添加服务端密钥 `DEEPSEEK_API_KEY`，可选设置 `DEEPSEEK_RESUME_MODEL`（默认 `deepseek-flash`），保存后重新部署。不要使用 NEXT_PUBLIC_ 前缀。生产密钥不要用于不受信任的预览部署。函数需能访问 DeepSeek 的 Chat Completions 接口。密钥未配置时本地解析仍可使用。更换或移除密钥后重新部署生效。
+
+## 双语经历升级
+
+部署前备份原数据库。新版沿用现有库连接和 DeepSeek 配置，启动时按需创建附加表 `resume_zh`。旧库没有中文行时根据中文页面原来的显示规则读取，第一次有更改的保存会在同一事务内写入。无需重新运行本地到云端的迁移。旧版程序会忽略独立中文数据，回滚后避免用旧编辑器修改简历。双语配对需要管理员单独确认，不产生持久化记录。

@@ -3,7 +3,12 @@
 import { useRef, useState } from 'react';
 import { FileUp, Sparkles } from 'lucide-react';
 import type { ResumeData } from '@/lib/resume-types';
-import { importResume } from '@/lib/resume-import.mjs';
+import ResumePairs from './resume-pairs';
+import {
+  importResume,
+  detectLocale,
+  type Locale,
+} from '@/lib/resume-import.mjs';
 
 import {
   prepareResumeLines,
@@ -12,15 +17,24 @@ import {
 } from '@/lib/resume-ai.mjs';
 
 type Props = {
+  activeLocale: Locale;
   data: ResumeData;
   disabled: boolean;
   run: (operation: () => Promise<void>) => Promise<void>;
-  onChange: (data: ResumeData) => void;
+  onChange: (data: ResumeData, locale?: Locale) => void;
 };
 
-export default function ResumeImport({ data, disabled, run, onChange }: Props) {
+export default function ResumeImport({
+  activeLocale,
+  data,
+  disabled,
+  run,
+  onChange,
+}: Props) {
   const input = useRef<HTMLInputElement>(null);
   const useAI = useRef(false);
+  const [target, setTarget] = useState<Locale | 'auto'>('auto');
+  const selected = target === 'auto' ? undefined : target;
   const [preview, setPreview] = useState<{
     text: string;
     lines: Fragment[];
@@ -29,22 +43,31 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
   const [analyzing, setAnalyzing] = useState(false);
   const [reading, setReading] = useState(false);
   const [result, setResult] = useState<
-    (ReturnType<typeof importResume> & { before: ResumeData }) | null
+    | (ReturnType<typeof importResume> & {
+        before: ResumeData;
+        beforeLocale: Locale;
+      })
+    | null
   >(null);
 
   function apply(result: ReturnType<typeof importResume>) {
     if (result.issues.length) {
       throw new Error('未替换，草稿保持不变。' + result.issues.join(' '));
     }
-    setResult((previous) => ({
-      ...result,
-      before:
-        result.draft === data && previous?.draft === data
-          ? previous.before
-          : data,
-    }));
+    setResult((previous) => {
+      const unchanged =
+        result.draft === data &&
+        previous?.draft === data &&
+        previous.locale === result.locale;
+      return {
+        ...result,
+        before: unchanged ? previous.before : data,
+        beforeLocale: unchanged ? previous.beforeLocale : activeLocale,
+      };
+    });
     setPreview(null);
-    if (result.draft !== data) onChange(result.draft);
+    setTarget('auto');
+    onChange(result.draft, result.locale ?? undefined);
   }
 
   function read(file: File) {
@@ -55,7 +78,7 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
       try {
         const { readResumeFile } = await import('@/lib/resume-file');
         const text = await readResumeFile(file);
-        if (!useAI.current) return apply(importResume(data, text));
+        if (!useAI.current) return apply(importResume(data, text, selected));
         try {
           setPreview({ text, lines: prepareResumeLines(text) });
         } catch {
@@ -87,7 +110,7 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
           setWarning(payload.error || 'AI 分析失败，请重试或改用本地解析。');
           return;
         }
-        apply(importClassifiedResume(data, preview.text, payload));
+        apply(importClassifiedResume(data, preview.text, payload, selected));
       } catch {
         setWarning('DeepSeek 分析超时或结果不完整，请重试或改用本地解析。');
       } finally {
@@ -96,18 +119,20 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
     });
   }
 
+  const rolesKey = result?.locale === 'zh' ? 'rolesZh' : 'roles';
+  const projectsKey = result?.locale === 'zh' ? 'projectsZh' : 'projects';
+  const detected = preview && (selected ?? detectLocale(preview.text));
   return (
     <div className="resume-import">
       <div className="import-row">
         <div>
-          <strong>从简历替换工作经历和项目经历</strong>
+          <strong>按语言导入工作经历和项目经历</strong>
           <p>
             PDF、DOC、DOCX，最大 10
-            MB。两栏均识别完整后，按文件顺序替换草稿，保存后公开。
+            MB。工作内项目保留在工作描述中，独立开发栏目单独导入。保存后公开。
           </p>
           <p>
-            默认仅在本机解析。AI
-            辅助导入会先预览，确认后才发送片段。联系方式只补空缺，技能和工作语言不变。
+            默认本地解析。英文导入不改联系方式，中文仅补空缺。技能与工作语言不变。
           </p>
         </div>
         <input
@@ -124,6 +149,20 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
           }}
         />
         <div className="import-actions">
+          <label className="import-target">
+            导入语言
+            <select
+              disabled={disabled}
+              value={target}
+              onChange={(event) =>
+                setTarget(event.target.value as Locale | 'auto')
+              }
+            >
+              <option value="auto">自动识别</option>
+              <option value="en">仅英文版</option>
+              <option value="zh">仅中文版</option>
+            </select>
+          </label>
           <button
             type="button"
             disabled={disabled}
@@ -150,6 +189,11 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
       </div>
       {preview && (
         <div className="import-preview">
+          <p>
+            {detected
+              ? '将替换' + (detected === 'zh' ? '中文' : '英文') + '版经历。'
+              : '请先在上方指定导入语言。'}
+          </p>
           {preview.lines.length > 0 && (
             <>
               <strong>
@@ -178,7 +222,7 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
               <button
                 className="primary"
                 type="button"
-                disabled={disabled}
+                disabled={disabled || !detected}
                 onClick={analyze}
               >
                 {analyzing ? '正在分析…' : '确认发送并分析'}
@@ -189,7 +233,7 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
               disabled={disabled}
               onClick={() =>
                 void run(async () => {
-                  apply(importResume(data, preview.text));
+                  apply(importResume(data, preview.text, selected));
                 })
               }
             >
@@ -208,14 +252,22 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
       {!preview && result && result.draft === data && (
         <div className="import-result">
           <output>
+            <strong>{result.locale === 'zh' ? '中文版' : '英文版'} · </strong>
             {result.before === data ? (
               '文件内容与当前草稿一致，无需替换。'
             ) : (
               <>
-                已替换草稿。工作经历 {result.before.roles.length} →{' '}
-                {data.roles.length} 条， 项目经历{' '}
-                {result.before.projects.length} → {data.projects.length} 条。
-                文件中没有的旧记录将在保存后移除，请先核对。
+                已替换草稿。工作经历 {result.before[rolesKey].length} →{' '}
+                {data[rolesKey].length} 条。
+                {result.projectsPreserved ? (
+                  '未发现独立项目栏目，原项目经历保持不变。'
+                ) : (
+                  <>
+                    独立项目 {result.before[projectsKey].length} →{' '}
+                    {data[projectsKey].length} 条。
+                  </>
+                )}{' '}
+                保存后会移除所替换栏目中未导入的旧记录，另一版本不变。
               </>
             )}
           </output>
@@ -224,18 +276,20 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
               <details open>
                 <summary>本次替换明细</summary>
                 <ul>
-                  {data.roles.map((row) => (
+                  {data[rolesKey].map((row) => (
                     <li key={'role-' + row.id}>
                       工作 · {row.company} · {row.role} · {row.dates}
+                      {row.tags.length > 0 && ' · 技术标签：' + row.tags.join('、')}
                     </li>
                   ))}
-                  {data.projects.map((row) => (
-                    <li key={'project-' + row.id}>
-                      项目 · {row.name}
-                      {row.dates && ' · ' + row.dates}
-                      {row.technologies && ' · 技术栈：' + row.technologies}
-                    </li>
-                  ))}
+                  {!result.projectsPreserved &&
+                    data[projectsKey].map((row) => (
+                      <li key={'project-' + row.id}>
+                        项目 · {row.name}
+                        {row.dates && ' · ' + row.dates}
+                        {row.technologies && ' · 技术栈：' + row.technologies}
+                      </li>
+                    ))}
                   {result.changes.map((change) => (
                     <li key={change}>{change}</li>
                   ))}
@@ -245,7 +299,7 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
                 type="button"
                 disabled={disabled}
                 onClick={() => {
-                  onChange(result.before);
+                  onChange(result.before, result.beforeLocale);
                   setResult(null);
                 }}
               >
@@ -255,6 +309,7 @@ export default function ResumeImport({ data, disabled, run, onChange }: Props) {
           )}
         </div>
       )}
+      {!preview && <ResumePairs data={data} disabled={disabled} run={run} />}
     </div>
   );
 }

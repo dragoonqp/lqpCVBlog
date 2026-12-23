@@ -16,7 +16,7 @@ const projects =
   name +
   '\nOct 2026 - Present | In progress\n';
 await test('AC-11 date notes and multilines stay with the two named projects', () => {
-  for (const heading of ['Projects\n', '']) {
+  for (const heading of ['Projects\n', 'INDEPENDENT DEVELOPMENT\n']) {
     for (const label of [
       'Tech Stack: ',
       'Technology Stack:\n',
@@ -95,7 +95,7 @@ await test('AC-12 classify unlabeled fragments by reference and fill only from t
     result.draft.projects[1].achievements,
     'Resolved duplicate tickets.',
   );
-  assert.equal(result.draft.contacts.email, 'private@example.org');
+  assert.equal(result.draft.contacts.email, '');
   assert.equal(result.draft.contacts.languages, draft.contacts.languages);
   assert.equal(result.draft.skills, draft.skills);
   assert.equal(
@@ -206,7 +206,7 @@ await test('AC-13 / AC-14: reject empty, incomplete, unavailable or invalid clas
   assert.throws(() => validateLines(Array(241).fill(lines[0])));
 });
 
-await test('AC-2 / AC-10 / AC-12: embedded project titles supply missing job summary only for that job', async () => {
+await test('AC-2 / AC-10 / AC-12: AC-18: embedded project bodies stay in their own jobs', async () => {
   const { prepareResumeLines, importClassifiedResume } =
     await import('../lib/resume-ai.mjs');
   const sample =
@@ -214,9 +214,13 @@ await test('AC-2 / AC-10 / AC-12: embedded project titles supply missing job sum
     projects +
     'Technology Stack: Kotlin\nSecond Ltd | Developer | 2018 - 2019\nDelivered software.\nProject 1: Portal\nTech Stack: C#';
   const lines = prepareResumeLines(sample);
-  assert.deepEqual(
-    lines.filter((l) => l.hint === 'work.summary').map((l) => l.text),
-    ['MeteorSnap', name],
+  assert.ok(lines.every((l) => l.section === 'work'));
+  assert.ok(
+    lines.some(
+      (l) =>
+        l.hint === 'work.summary' &&
+        l.text.includes('Technology Stack: Kotlin'),
+    ),
   );
   let job = 0,
     project = 0;
@@ -235,10 +239,13 @@ await test('AC-2 / AC-10 / AC-12: embedded project titles supply missing job sum
     return { line: i + 1, record: section === 'work' ? job : project, field };
   });
   const classified = importClassifiedResume(draft, sample, { items: assigned });
-  assert.equal(classified.draft.roles[0].summary, 'MeteorSnap\n' + name);
-  assert.equal(classified.draft.roles[1].summary, 'Delivered software.');
-  assert.deepEqual(
-    classified.draft.projects.map((p) => p.technologies),
-    ['', 'Kotlin', 'C#'],
+  assert.equal(
+    classified.draft.roles[0].summary,
+    projects + 'Technology Stack: Kotlin',
   );
+  assert.equal(
+    classified.draft.roles[1].summary,
+    'Delivered software.\nProject 1: Portal\nTech Stack: C#',
+  );
+  assert.deepEqual(classified.draft.projects, []);
 });

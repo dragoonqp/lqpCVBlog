@@ -38,3 +38,5 @@ Os diagramas de arquitetura de alto nível (contexto C4, containers, mapa de con
 ## CR-0003-05
 
 简历管理 → 同源管理员 API → DeepSeek。仅在预览确认后发送筛选过的经历片段。服务端与浏览器共同校验分类编号，模型不接触数据库或保存接口。
+
+CR-0003-06 B 将双语配对与文档分类分开确认。两种语言各自保存，匹配建议停留在当前管理页。
